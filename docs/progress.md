@@ -42,3 +42,6 @@
 - For testing on a physical phone, the API must be reachable on the local network (Compose
   binds ports to 127.0.0.1 today). Decide in Phase 1: LAN binding or a tunnel.
 - Final fee schedule (all fees are 0 for now).
+- The GitHub repo was made **public** on 2026-12-03 because Actions minutes were blocked by a
+  billing issue on the private repo. The owner plans to upgrade the GitHub plan; the repo can
+  be made private again then. Until then, never commit real personal data or secrets.
