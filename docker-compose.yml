@@ -1,0 +1,74 @@
+# Hima local stack: PostgreSQL + mock outside systems + API.
+#
+#   cp .env.example .env        (once; then set a real POSTGRES_PASSWORD)
+#   docker compose up --build   (start everything)
+#   docker compose exec api npm run db:seed   (add the fake test users)
+#
+# Ports are bound to 127.0.0.1 so only this computer can reach them.
+
+name: hima
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hima}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (copy .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-hima}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mocks:
+    build:
+      context: .
+      dockerfile: services/mocks/Dockerfile
+    restart: unless-stopped
+    environment:
+      MOCKS_PORT: 4000
+      MOCK_LATENCY_MS: ${MOCK_LATENCY_MS:-150}
+      MOCK_LATENCY_JITTER_MS: ${MOCK_LATENCY_JITTER_MS:-100}
+      MOCK_FAILURE_RATE: ${MOCK_FAILURE_RATE:-0}
+      LOG_JSON: "true"
+    ports:
+      - "127.0.0.1:4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-hima}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-hima}
+      MOCKS_BASE_URL: http://mocks:4000
+      LOG_JSON: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+      mocks:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+volumes:
+  pgdata:
