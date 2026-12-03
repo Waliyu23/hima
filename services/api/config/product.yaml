@@ -1,0 +1,82 @@
+# Hima product settings.
+#
+# Change limits, fees and tax here, not in code. The API checks this file when it starts and
+# refuses to run if a value is missing or wrong.
+#
+# ALL MONEY VALUES ARE IN PESEWAS (whole numbers). GH¢1 = 100 pesewas.
+#   500000 pesewas = GH¢5,000.00
+#
+# These are proposed prototype values (feature spec, section 2). Final limits would follow the
+# operator's Bank of Ghana licence conditions.
+
+currency: GHS
+
+# There is no unverified tier: Bank of Ghana 2026 rules require Ghana Card + NIA face match +
+# liveness for every digital onboarding.
+tiers:
+  - tier: 1
+    name: Verified
+    requires: [GHANA_CARD, NIA_FACE_MATCH, LIVENESS]
+    maxBalancePesewas: 500000        # GH¢5,000
+    dailyTransactionLimitPesewas: 200000   # GH¢2,000
+  - tier: 2
+    name: Enhanced
+    requires: [GHANA_CARD, NIA_FACE_MATCH, LIVENESS, PROOF_OF_ADDRESS, OCCUPATION]
+    maxBalancePesewas: 2000000       # GH¢20,000
+    dailyTransactionLimitPesewas: 500000   # GH¢5,000
+  - tier: 3
+    name: Premium
+    requires: [GHANA_CARD, NIA_FACE_MATCH, LIVENESS, PROOF_OF_ADDRESS, OCCUPATION, SOURCE_OF_FUNDS, ENHANCED_DUE_DILIGENCE]
+    maxBalancePesewas: 10000000      # GH¢100,000
+    dailyTransactionLimitPesewas: 2500000  # GH¢25,000
+
+# Fees per transaction type. A fee is a flat amount plus a share of the amount, in basis
+# points (100 basis points = 1%), then kept between min and max.
+# All zero for now; set real values when the fee schedule is decided.
+fees:
+  P2P_TRANSFER:   { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  QR_PAYMENT:     { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  TOPUP_MMI:      { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  TOPUP_GIP:      { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  WITHDRAWAL_MMI: { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  WITHDRAWAL_GIP: { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+  BILL_PAYMENT:   { flatPesewas: 0, basisPoints: 0, minPesewas: 0, maxPesewas: 0 }
+
+# Tax engine. Each rule applies a share (basis points) to the listed transaction types.
+# The 1% e-levy on electronic transfers was repealed from 2 April 2025 (Act 1128), so it is
+# kept here switched off at 0. A future levy can be added or switched on without code changes.
+tax:
+  rules:
+    - code: E_LEVY
+      description: Electronic Transfer Levy (repealed 2 April 2025, Act 1128)
+      enabled: false
+      basisPoints: 0
+      appliesTo: [P2P_TRANSFER, WITHDRAWAL_MMI, WITHDRAWAL_GIP]
+      exemptDailyPesewas: 0
+
+security:
+  pinLength: 6
+  maxPinAttempts: 3              # lock after 3 wrong PINs
+  maxActiveDevicesPerUser: 1
+
+onboarding:
+  minimumAgeYears: 18            # adult wallets only
+  otpLength: 6
+  otpTtlSeconds: 300
+  maxOtpAttempts: 5
+  maxFaceMatchAttempts: 3        # then manual review or agent-assisted
+  faceMatchPassScore: 0.80       # NIA match score at or above this passes
+  faceMatchReviewScore: 0.65     # between review and pass goes to manual review; below fails
+  consentVersion: "2026-12-v1"
+
+transfers:
+  # First payment to a new payee above this amount shows a warning and a 30-second hold.
+  newPayeeWarningPesewas: 50000  # GH¢500
+  newPayeeHoldSeconds: 30
+
+qr:
+  dynamicQrTtlSeconds: 300       # dynamic request QR expires after ~5 minutes
+  payByShowingRotateSeconds: 60
+
+idempotency:
+  keyTtlHours: 24

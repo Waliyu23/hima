@@ -1,0 +1,29 @@
+{
+  "name": "hima",
+  "private": true,
+  "description": "Hima: research prototype of a secure, interoperable e-wallet for Ghana",
+  "workspaces": [
+    "services/api",
+    "services/mocks"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "npm run test --workspaces",
+    "test:int": "npm run test:int --workspace services/api",
+    "db:migrate": "npm run db:migrate --workspace services/api",
+    "db:seed": "npm run db:seed --workspace services/api",
+    "dev:api": "npm run dev --workspace services/api",
+    "dev:mocks": "npm run dev --workspace services/mocks"
+  },
+  "allowScripts": {
+    "@prisma/engines@7.10.1": true,
+    "prisma@7.10.1": true,
+    "@swc/core@1.16.22": true,
+    "esbuild@0.28.2": true,
+    "@parcel/watcher": false
+  }
+}
